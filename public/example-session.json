@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "study": "webxr-memory-palace",
+  "studyVersion": "1.0.0",
+  "participantCode": "EXAMPLE_FAKE",
+  "note": "FAKE example data for documentation. Not a real participant.",
+  "assignment": {
+    "orderId": 2,
+    "label": "2D-A, then VR-B",
+    "first": { "condition": "desktop", "listId": "A" },
+    "second": { "condition": "vr", "listId": "B" }
+  },
+  "createdAt": "2026-01-01T10:00:00.000Z",
+  "updatedAt": "2026-01-08T10:20:00.000Z",
+  "consentAt": "2026-01-01T10:00:30.000Z",
+  "events": [
+    { "t": "2026-01-01T10:00:00.000Z", "tMs": 1767225600000, "type": "code_entered", "orderId": 2 }
+  ],
+  "day0": {
+    "completedAt": "2026-01-01T10:45:00.000Z",
+    "first": {
+      "condition": "desktop",
+      "listId": "A",
+      "lociShown": [],
+      "freeRecall": {
+        "rawText": "Apple\nLamp\nMug",
+        "tokens": ["Apple", "Lamp", "Mug"],
+        "matchedIds": ["a01", "a02", "a04"],
+        "unmatched": [],
+        "intrusions": [],
+        "hits": 3,
+        "serialPositionCorrect": 2,
+        "adjacentPairsCorrect": 1,
+        "adjacentPairsPossible": 11
+      },
+      "locationRecall": { "assignments": [], "correct": 2 },
+      "nasaTlx": {
+        "mental": 40,
+        "physical": 10,
+        "temporal": 20,
+        "performance": 30,
+        "effort": 25,
+        "frustration": 5,
+        "overall": 21.666666666666668
+      },
+      "ssq": {
+        "items": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "nausea": 0,
+        "oculomotor": 0,
+        "disorientation": 0,
+        "total": 0
+      }
+    },
+    "second": {
+      "condition": "vr",
+      "listId": "B",
+      "lociShown": [],
+      "freeRecall": {
+        "rawText": "Banana\nCandle",
+        "tokens": ["Banana", "Candle"],
+        "matchedIds": ["b01", "b02"],
+        "unmatched": [],
+        "intrusions": [],
+        "hits": 2,
+        "serialPositionCorrect": 2,
+        "adjacentPairsCorrect": 1,
+        "adjacentPairsPossible": 11
+      },
+      "locationRecall": { "assignments": [], "correct": 1 },
+      "nasaTlx": {
+        "mental": 55,
+        "physical": 35,
+        "temporal": 25,
+        "performance": 40,
+        "effort": 45,
+        "frustration": 20,
+        "overall": 36.666666666666664
+      },
+      "ssq": {
+        "items": [1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "nausea": 9.5,
+        "oculomotor": 15.2,
+        "disorientation": 0,
+        "total": 11.2
+      },
+      "xr": {
+        "sessionStartedAt": "2026-01-01T10:25:00.000Z",
+        "presentingAt": "2026-01-01T10:25:01.000Z",
+        "framesOkAt": "2026-01-01T10:25:01.200Z",
+        "userReadyAt": "2026-01-01T10:25:08.000Z",
+        "encodingStartedAfterReady": true
+      }
+    }
+  },
+  "day7": {
+    "startedAt": "2026-01-08T10:00:00.000Z",
+    "completedAt": "2026-01-08T10:20:00.000Z",
+    "first": {
+      "condition": "desktop",
+      "listId": "A",
+      "freeRecall": {
+        "rawText": "Apple\nLamp",
+        "tokens": ["Apple", "Lamp"],
+        "matchedIds": ["a01", "a02"],
+        "unmatched": [],
+        "intrusions": [],
+        "hits": 2,
+        "serialPositionCorrect": 2,
+        "adjacentPairsCorrect": 1,
+        "adjacentPairsPossible": 11
+      },
+      "locationRecall": { "assignments": [], "correct": 1 }
+    },
+    "second": {
+      "condition": "vr",
+      "listId": "B",
+      "freeRecall": {
+        "rawText": "Banana",
+        "tokens": ["Banana"],
+        "matchedIds": ["b01"],
+        "unmatched": [],
+        "intrusions": [],
+        "hits": 1,
+        "serialPositionCorrect": 1,
+        "adjacentPairsCorrect": 0,
+        "adjacentPairsPossible": 11
+      },
+      "locationRecall": { "assignments": [], "correct": 0 }
+    }
+  },
+  "metrics": {
+    "vr": {
+      "day0Hits": 2,
+      "day0Locations": 1,
+      "day0OrderPairs": 1,
+      "day7Hits": 1,
+      "day7Locations": 0,
+      "forgettingHits": 1,
+      "forgettingLocations": 1
+    },
+    "desktop": {
+      "day0Hits": 3,
+      "day0Locations": 2,
+      "day0OrderPairs": 1,
+      "day7Hits": 2,
+      "day7Locations": 1,
+      "forgettingHits": 1,
+      "forgettingLocations": 1
+    }
+  }
+}
