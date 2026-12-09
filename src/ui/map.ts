@@ -16,7 +16,7 @@ export function locationMap(objects: ObjectItem[], initial?: { objectId: string;
   wrap.className = "map-wrap";
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "-3.4 -2.9 6.8 5.8");
+  svg.setAttribute("viewBox", "-1.7 -1.7 3.4 3.4");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Top-down map of the room");
   svg.classList.add("room-map");
@@ -33,12 +33,14 @@ export function locationMap(objects: ObjectItem[], initial?: { objectId: string;
   svg.appendChild(rect);
 
   const furniture = [
-    { x: -1.85, z: -2.05, w: 1.2, h: 0.65, label: "Desk" },
-    { x: 0.25, z: 1.15, w: 1.8, h: 0.7, label: "Sofa" },
-    { x: 0.2, z: 0.2, w: 0.9, h: 0.55, label: "Table" },
-    { x: 0.15, z: -2.4, w: 1.4, h: 0.35, label: "Fireplace" },
-    { x: -2.85, z: -1.35, w: 0.32, h: 1.1, label: "Shelf" },
-    { x: 2.05, z: -0.95, w: 0.7, h: 0.7, label: "Chair" },
+    { x: -0.75, z: -1.15, w: 1.0, h: 0.55, label: "Desk" },
+    { x: 0.05, z: 0.62, w: 1.55, h: 0.72, label: "Sofa" },
+    { x: 0.05, z: 0.08, w: 0.9, h: 0.5, label: "Table" },
+    { x: 0.12, z: -1.32, w: 1.1, h: 0.32, label: "Fireplace" },
+    { x: -1.3, z: -0.75, w: 0.32, h: 0.9, label: "Shelf" },
+    { x: 0.85, z: -0.5, w: 0.72, h: 0.7, label: "Armchair" },
+    { x: 1.28, z: -0.15, w: 0.32, h: 0.55, label: "Aquarium" },
+    { x: 1.12, z: 0.85, w: 0.32, h: 0.32, label: "Plant" },
   ];
   furniture.forEach((f) => {
     svg.appendChild(
@@ -59,13 +61,13 @@ export function locationMap(objects: ObjectItem[], initial?: { objectId: string;
     const c = el("circle", {
       cx: String(locus.position[0]),
       cy: String(locus.position[2]),
-      r: "0.28",
+      r: "0.16",
       class: "map-spot",
       "data-locus": locus.id,
     });
     const t = el("text", {
       x: String(locus.position[0]),
-      y: String(locus.position[2] + 0.08),
+      y: String(locus.position[2] + 0.05),
       class: "map-num",
     });
     t.textContent = String(locus.index);

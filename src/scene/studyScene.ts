@@ -1,13 +1,19 @@
 import * as THREE from "three";
 import { VRButton } from "three/addons/webxr/VRButton.js";
 import { XRControllerModelFactory } from "three/addons/webxr/XRControllerModelFactory.js";
+import { XRHandModelFactory } from "three/addons/webxr/XRHandModelFactory.js";
 import { encodingDurationMs, STUDY } from "../config";
 import { log } from "../logging/logger";
 import { persist } from "../logging/storage";
 import type { ConditionData, StudySession } from "../study/types";
 import { pairing } from "../study/stimuli";
-import { createObjectModel } from "./objects";
-import { buildRoom, highlightLocus } from "./room";
+import { AssetLibrary } from "./assets";
+import { PalaceAudio } from "./audio";
+import { DesktopWalker } from "./controls";
+import { EncodingWalk } from "./encodingWalk";
+import { applyAppearGlow, createObjectModel, tickAppear } from "./objects";
+import { formatPerf, snapshotPerf } from "./perf";
+import { buildRoom, dressRoom, highlightLocus, type RoomBuild } from "./room";
 import { createTextPanel, type TextPanel } from "./textPanel";
 import { XrStartGate } from "./xrGate";
 
@@ -21,9 +27,10 @@ export class StudyScene {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly vrButton: HTMLElement;
-  private room: THREE.Group;
+  private playerRig = new THREE.Group();
+  private roomBuild: RoomBuild;
   private markers: Map<string, THREE.Group>;
-  private world = new THREE.Group();
+  private colliders: Map<string, THREE.Object3D>;
   private objectRoot = new THREE.Group();
   private currentObject: THREE.Group | null = null;
   private nameplate: TextPanel | null = null;
@@ -33,35 +40,43 @@ export class StudyScene {
   private fadeMesh: THREE.Mesh;
   private clock = new THREE.Clock();
   private gate = new XrStartGate();
+  private walk = new EncodingWalk(STUDY.locusCount);
   private mode: "vr" | "desktop" = "desktop";
   private pair: ReturnType<typeof pairing> = [];
-  private index = -1;
   private phase: "boot" | "ready-wait" | "encoding" | "done" = "boot";
-  private showUntil = 0;
   private session: StudySession | null = null;
   private data: ConditionData | null = null;
   private callbacks: EncodingCallbacks | null = null;
   private controllers: THREE.XRTargetRaySpace[] = [];
+  private hands: THREE.XRHandSpace[] = [];
   private raycaster = new THREE.Raycaster();
+  private tmp = new THREE.Vector3();
+  private head = new THREE.Vector3();
   private look = new THREE.Vector3();
-  private faceTarget = new THREE.Vector3();
-  private camTarget = new THREE.Vector3();
   private camFrom = new THREE.Vector3();
+  private camTarget = new THREE.Vector3();
   private moveT = 1;
   private disposed = false;
+  private assets = new AssetLibrary();
+  private audio = new PalaceAudio();
+  private walker: DesktopWalker;
+  private reduceMotion = false;
+  private lastPerfLog = 0;
+  private lastPerf = "";
+  private activating = false;
 
   constructor(container: HTMLElement) {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x9ec4d4);
-    this.scene.fog = new THREE.Fog(0x9ec4d4, 8, 16);
+    this.scene.background = new THREE.Color(0x6a8aa0);
+    this.scene.fog = new THREE.Fog(0x6a8aa0, 6, 14);
 
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 40);
-    this.camera.position.set(0.2, 1.55, 2.1);
+    this.camera.position.set(0.05, 1.55, 0.55);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.xr.enabled = true;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
 
@@ -69,19 +84,25 @@ export class StudyScene {
     this.vrButton.id = "vr-button";
     container.appendChild(this.vrButton);
 
-    const built = buildRoom();
-    this.room = built.group;
-    this.markers = built.lociMarkers;
-    this.world.add(this.room);
-    this.world.add(this.objectRoot);
-    this.scene.add(this.world);
+    this.assets.init(this.renderer);
+    this.audio.attach(this.camera);
+
+    this.playerRig.name = "playerRig";
+    this.playerRig.add(this.camera);
+    this.scene.add(this.playerRig);
+
+    this.roomBuild = buildRoom();
+    this.markers = this.roomBuild.lociMarkers;
+    this.colliders = this.roomBuild.lociColliders;
+    this.scene.add(this.roomBuild.group);
+    this.scene.add(this.objectRoot);
 
     this.instruction = createTextPanel({
       title: "Look around the room",
       body: "When the room looks stable and you can read every line of this panel, press the trigger or select Ready. Encoding will not start until the headset is presenting and you confirm.",
-      widthM: 1.2,
+      widthM: 1.05,
     });
-    this.instruction.group.position.set(0, 1.45, 1.2);
+    this.instruction.group.position.set(0, 1.45, -0.15);
     this.scene.add(this.instruction.group);
 
     const readyPanel = createTextPanel({
@@ -94,7 +115,7 @@ export class StudyScene {
     });
     this.readyButton = readyPanel.mesh;
     this.readyButton.name = "ready";
-    readyPanel.group.position.set(0, 0.92, 1.15);
+    readyPanel.group.position.set(0, 0.95, -0.18);
     this.scene.add(readyPanel.group);
     this.readyGroup = readyPanel.group;
     this.renderer.domElement.addEventListener("click", this.onCanvasClick);
@@ -105,8 +126,10 @@ export class StudyScene {
     );
     fade.position.z = -0.4;
     this.camera.add(fade);
-    this.scene.add(this.camera);
     this.fadeMesh = fade;
+
+    this.walker = new DesktopWalker(this.camera, this.renderer.domElement);
+    this.reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
     this.setupControllers();
     this.resize();
@@ -114,8 +137,10 @@ export class StudyScene {
 
     this.renderer.xr.addEventListener("sessionstart", () => {
       this.gate.onSessionStart();
+      this.playerRig.position.set(0, 0, 0);
       this.log("xr_session_start", { presenting: this.renderer.xr.isPresenting });
       this.callbacks?.onStatus("Headset session started. Waiting for the first presented frames.");
+      void this.audio.start(this.scene, this.roomBuild.windowPos, this.roomBuild.clockPos);
     });
     this.renderer.xr.addEventListener("sessionend", () => {
       this.log("xr_session_end", { phase: this.phase });
@@ -124,20 +149,27 @@ export class StudyScene {
       }
     });
 
+    void dressRoom(this.roomBuild, this.assets);
     this.renderer.setAnimationLoop(this.tick);
   }
 
   private setupControllers() {
     const factory = new XRControllerModelFactory();
+    const hands = new XRHandModelFactory();
     for (let i = 0; i < 2; i += 1) {
       const controller = this.renderer.xr.getController(i);
       controller.addEventListener("select", () => this.onSelect(controller));
-      this.scene.add(controller);
+      this.playerRig.add(controller);
       this.controllers.push(controller);
 
       const grip = this.renderer.xr.getControllerGrip(i);
       grip.add(factory.createControllerModel(grip));
-      this.scene.add(grip);
+      this.playerRig.add(grip);
+
+      const hand = this.renderer.xr.getHand(i);
+      hand.add(hands.createHandModel(hand, "mesh"));
+      this.playerRig.add(hand);
+      this.hands.push(hand);
 
       const geom = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0, 0),
@@ -154,19 +186,21 @@ export class StudyScene {
     this.callbacks = callbacks;
     this.mode = data.condition;
     this.pair = pairing(data.listId);
-    this.index = -1;
+    this.walk.reset();
     this.phase = "ready-wait";
     this.gate.reset();
     this.vrButton.style.display = data.condition === "vr" ? "" : "none";
     this.renderer.domElement.parentElement?.setAttribute("data-mode", data.condition);
     highlightLocus(this.markers, null);
     this.clearObject();
-    this.goToView(new THREE.Vector3(0.2, 1.55, 2.1), new THREE.Vector3(0.2, 1.1, 0));
+    this.camera.position.set(0.05, 1.55, 0.55);
+    this.playerRig.position.set(0, 0, 0);
+    this.walker.setEnabled(data.condition === "desktop");
     this.instruction.setText(
       "Ready check",
       data.condition === "vr"
         ? "Enter VR, wait until you can see the room and this whole panel, then press the trigger or Ready. The walkthrough does not start until the headset is presenting frames."
-        : "Look at the room. When you can see the furniture and the numbered spots, press Ready. The walkthrough will then visit each spot in order.",
+        : "Look at the room. Walk with W A S D, look by dragging the mouse. When you can see the furniture and the numbered spots, press Ready.",
     );
     this.instruction.group.visible = true;
     this.readyGroup.visible = data.condition === "vr";
@@ -175,8 +209,9 @@ export class StudyScene {
     callbacks.onStatus(
       data.condition === "vr"
         ? "Enter VR, then confirm Ready in the headset."
-        : "Look at the room, then press Ready.",
+        : "Look at the room, then press Ready. W A S D to walk, drag to look.",
     );
+    void this.audio.start(this.scene, this.roomBuild.windowPos, this.roomBuild.clockPos);
   }
 
   confirmDesktopReady() {
@@ -186,15 +221,26 @@ export class StudyScene {
   }
 
   private onCanvasClick = (event: MouseEvent) => {
-    if (this.mode !== "desktop" || this.phase !== "ready-wait") return;
+    if (this.mode !== "desktop") return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObject(this.readyButton, false);
-    if (hits.length) this.beginWalkthrough();
+    if (this.phase === "ready-wait") {
+      const hits = this.raycaster.intersectObject(this.readyButton, false);
+      if (hits.length) this.beginWalkthrough();
+      return;
+    }
+    if (this.phase === "encoding" && this.walk.phase === "awaiting-activate") {
+      const current = this.pair[this.walk.index];
+      if (!current) return;
+      const collider = this.colliders.get(current.locus.id);
+      if (!collider) return;
+      const hits = this.raycaster.intersectObject(collider, false);
+      if (hits.length) this.activateCurrent();
+    }
   };
 
   private beginWalkthrough() {
@@ -223,52 +269,100 @@ export class StudyScene {
       presenting: this.renderer.xr.isPresenting,
     });
     void persist(this.session);
-    this.nextLocus();
+    void this.audio.start(this.scene, this.roomBuild.windowPos, this.roomBuild.clockPos);
+    this.armLocus();
+    if (new URLSearchParams(window.location.search).has("fast")) {
+      const w = window as unknown as { __mpActivate?: () => void; __mpSkip?: () => void };
+      w.__mpActivate = () => {
+        void this.activateCurrent();
+      };
+      w.__mpSkip = () => this.advanceIfShowing();
+    }
   }
 
-  private nextLocus() {
-    if (!this.data) return;
-    if (this.index >= 0) {
-      const last = this.data.lociShown[this.index];
-      if (last && !last.hiddenAt) last.hiddenAt = new Date().toISOString();
-    }
-    this.index += 1;
-    if (this.index >= this.pair.length) {
+  private armLocus() {
+    const step = this.walk.phase === "idle" || this.walk.index < 0 ? this.walk.start() : "arm";
+    if (this.walk.phase === "done" || step === "done") {
       this.finish();
       return;
     }
-    const { locus, object } = this.pair[this.index]!;
+    const current = this.pair[this.walk.index];
+    if (!current) {
+      this.finish();
+      return;
+    }
+    (this.fadeMesh.material as THREE.MeshBasicMaterial).opacity = 0;
     this.clearObject();
-    const model = createObjectModel(object.id);
-    model.scale.setScalar(1.35);
-    model.position.set(locus.position[0], locus.position[1], locus.position[2]);
+    highlightLocus(this.markers, current.locus.id);
+    this.log("locus_armed", { index: current.locus.index, locusId: current.locus.id });
+    this.callbacks?.onStatus(
+      this.mode === "vr"
+        ? `Walk to spot ${current.locus.index} of 12, ${current.locus.name}, and touch it. Point and press the trigger to teleport if you cannot reach it.`
+        : `Click spot ${current.locus.index} of 12, ${current.locus.name}. W A S D to walk, drag to look.`,
+    );
+  }
+
+  private async activateCurrent() {
+    if (!this.data || this.activating) return;
+    if (this.walk.phase !== "awaiting-activate") return;
+    const current = this.pair[this.walk.index];
+    if (!current) return;
+    this.activating = true;
+    this.clearObject();
+    const model = await createObjectModel(current.object.id, this.assets);
+    if (this.phase !== "encoding" || this.walk.phase !== "awaiting-activate" || this.walk.index !== this.pair.indexOf(current)) {
+      this.activating = false;
+      return;
+    }
+    if (!this.walk.activate(performance.now(), encodingDurationMs())) {
+      this.activating = false;
+      return;
+    }
+    this.activating = false;
+    model.position.set(current.locus.position[0], current.locus.position[1], current.locus.position[2]);
+    if (!this.reduceMotion) applyAppearGlow(model);
     this.objectRoot.add(model);
     this.currentObject = model;
 
     this.nameplate = createTextPanel({
-      title: object.name,
-      body: `Spot ${locus.index} of 12, ${locus.name}`,
+      title: current.object.name,
+      body: `Spot ${current.locus.index} of 12, ${current.locus.name}`,
       widthM: 0.62,
     });
-    this.nameplate.group.position.set(locus.position[0], locus.position[1] + 0.58, locus.position[2]);
+    this.nameplate.group.position.set(
+      current.locus.position[0],
+      current.locus.position[1] + 0.42,
+      current.locus.position[2],
+    );
     this.objectRoot.add(this.nameplate.group);
-
-    highlightLocus(this.markers, locus.id);
-    const view = new THREE.Vector3(...locus.viewPosition);
-    const target = new THREE.Vector3(...locus.position);
-    this.goToView(view, target);
+    this.faceCamera(this.nameplate.group);
 
     const shownAt = new Date().toISOString();
-    this.data.lociShown.push({ locusId: locus.id, objectId: object.id, shownAt });
-    this.showUntil = performance.now() + encodingDurationMs();
+    this.data.lociShown.push({ locusId: current.locus.id, objectId: current.object.id, shownAt });
+    if (this.mode === "desktop") {
+      this.camFrom.copy(this.camera.position);
+      this.camTarget.set(...current.locus.viewPosition);
+      this.look.set(...current.locus.position);
+      this.moveT = 0;
+    }
     this.log("locus_shown", {
-      index: locus.index,
-      locusId: locus.id,
-      objectId: object.id,
-      objectName: object.name,
+      index: current.locus.index,
+      locusId: current.locus.id,
+      objectId: current.object.id,
+      objectName: current.object.name,
       durationMs: encodingDurationMs(),
     });
-    this.callbacks?.onStatus(`Spot ${locus.index} of 12, ${locus.name}. Memorize ${object.name}.`);
+    this.callbacks?.onStatus(`Spot ${current.locus.index} of 12, ${current.locus.name}. Memorize ${current.object.name}.`);
+    if (new URLSearchParams(window.location.search).has("fast")) {
+      window.setTimeout(() => this.advanceIfShowing(), encodingDurationMs() + 40);
+    }
+  }
+
+  private advanceIfShowing() {
+    if (this.phase !== "encoding" || this.walk.phase !== "showing") return;
+    const step = this.walk.tick(this.walk.showUntil + 1);
+    if (step === "done") this.finish();
+    else if (step === "arm") this.armLocus();
   }
 
   private finish() {
@@ -277,7 +371,8 @@ export class StudyScene {
     this.data.encodingEndedAt = new Date().toISOString();
     this.clearObject();
     highlightLocus(this.markers, null);
-    this.log("encoding_end", { loci: this.data.lociShown.length });
+    this.walker.setEnabled(false);
+    this.log("encoding_end", { loci: this.data.lociShown.length, perf: this.lastPerf });
     void persist(this.session);
     if (this.renderer.xr.isPresenting) {
       const session = this.renderer.xr.getSession();
@@ -286,47 +381,87 @@ export class StudyScene {
     this.callbacks?.onFinished();
   }
 
-  private goToView(view: THREE.Vector3, target: THREE.Vector3) {
+  private teleportToCurrent() {
+    const current = this.pair[this.walk.index];
+    if (!current) return;
+    const view = new THREE.Vector3(...current.locus.viewPosition);
     if (this.mode === "vr" && this.renderer.xr.isPresenting) {
-      this.world.position.set(-view.x, 0, -view.z);
-      this.instruction.group.position.set(0, 1.45, -1.15);
-      this.readyGroup.position.set(0, 0.92, -1.15);
+      this.renderer.xr.getCamera().getWorldPosition(this.head);
+      this.playerRig.position.x += view.x - this.head.x;
+      this.playerRig.position.z += view.z - this.head.z;
     } else {
-      this.camFrom.copy(this.camera.position);
-      this.camTarget.copy(view);
-      this.look.copy(target);
-      this.moveT = 0;
-      this.camera.lookAt(target);
+      this.camera.position.set(view.x, 1.55, view.z);
     }
+    this.log("teleport_fallback", { locusId: current.locus.id });
   }
 
   private onSelect(controller: THREE.Object3D) {
-    if (this.phase !== "ready-wait") return;
-    if (this.mode === "vr" && !this.gate.canPromptReady) {
-      this.instruction.setText(
-        "Not yet",
-        "The headset is still settling. When this panel stays readable, press the trigger again.",
-      );
+    if (this.phase === "ready-wait") {
+      if (this.mode === "vr" && !this.gate.canPromptReady) {
+        this.instruction.setText(
+          "Not yet",
+          "The headset is still settling. When this panel stays readable, press the trigger again.",
+        );
+        return;
+      }
+      controller.updateMatrixWorld();
+      this.raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+      this.raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
+      const hits = this.raycaster.intersectObject(this.readyButton, false);
+      if (hits.length || this.mode === "vr") this.beginWalkthrough();
       return;
     }
+    if (this.phase !== "encoding" || this.walk.phase !== "awaiting-activate") return;
+    const current = this.pair[this.walk.index];
+    if (!current) return;
+    const collider = this.colliders.get(current.locus.id);
+    if (!collider) return;
     controller.updateMatrixWorld();
     this.raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
     this.raycaster.ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
-    const hits = this.raycaster.intersectObject(this.readyButton, false);
-    if (hits.length || this.mode === "vr") {
-      this.beginWalkthrough();
+    const hits = this.raycaster.intersectObject(collider, true);
+    if (!hits.length) return;
+    const dist = hits[0]!.distance;
+    if (dist > 0.5) this.teleportToCurrent();
+    else void this.activateCurrent();
+  }
+
+  private touchCurrentLocus(): boolean {
+    const current = this.pair[this.walk.index];
+    if (!current) return false;
+    const target = this.tmp.set(current.locus.position[0], current.locus.position[1], current.locus.position[2]);
+    const limit = 0.32;
+    for (const controller of this.controllers) {
+      controller.getWorldPosition(this.head);
+      if (this.head.distanceTo(target) < limit) return true;
     }
+    for (const hand of this.hands) {
+      const joint = (hand as THREE.XRHandSpace).joints?.["index-finger-tip"] as THREE.Object3D | undefined;
+      if (joint) {
+        joint.getWorldPosition(this.head);
+        if (this.head.distanceTo(target) < limit) return true;
+      }
+      hand.getWorldPosition(this.head);
+      if (this.head.distanceTo(target) < limit) return true;
+    }
+    return false;
   }
 
   private tick = () => {
     if (this.disposed) return;
     const dt = this.clock.getDelta();
     this.gate.onFrame(this.renderer);
+    this.walker.update(dt);
+    if (this.moveT < 1 && this.mode === "desktop" && !this.renderer.xr.isPresenting) {
+      this.moveT = Math.min(1, this.moveT + dt / 0.7);
+      const t = 1 - (1 - this.moveT) ** 3;
+      this.camera.position.lerpVectors(this.camFrom, this.camTarget, t);
+      this.camera.lookAt(this.look);
+      this.walker.syncFromCamera();
+    }
 
     if (this.mode === "vr" && this.phase === "ready-wait") {
-      if (this.gate.phase === "presenting" && this.gate.frames === 1) {
-        this.log("xr_presenting", {});
-      }
+      if (this.gate.phase === "presenting" && this.gate.frames === 1) this.log("xr_presenting", {});
       if (this.gate.phase === "awaiting-ready" && this.gate.frames === STUDY.xrReadyFrames) {
         this.log("xr_frames_ok", { frames: this.gate.frames });
         this.instruction.setText(
@@ -337,33 +472,47 @@ export class StudyScene {
       }
     }
 
-    if (this.moveT < 1 && !this.renderer.xr.isPresenting) {
-      this.moveT = Math.min(1, this.moveT + dt / 0.7);
-      const t = 1 - (1 - this.moveT) ** 3;
-      this.camera.position.lerpVectors(this.camFrom, this.camTarget, t);
-      this.camera.lookAt(this.look);
-    }
+    const flame = this.roomBuild.group.getObjectByName("flame");
+    if (flame) flame.scale.y = 0.9 + Math.sin(performance.now() / 180) * 0.12;
+    const fish = this.roomBuild.group.getObjectByName("fish");
+    if (fish) fish.position.x = Math.sin(performance.now() / 900) * 0.12;
+    const fish2 = this.roomBuild.group.getObjectByName("fish2");
+    if (fish2) fish2.position.x = Math.cos(performance.now() / 1100) * 0.1;
 
-    if (this.currentObject) {
-      this.currentObject.rotation.y += dt * 0.35;
-    }
+    if (this.currentObject && !this.reduceMotion) tickAppear(this.currentObject, dt);
 
     this.faceCamera(this.instruction.group);
     this.faceCamera(this.readyGroup);
     if (this.nameplate) this.faceCamera(this.nameplate.group);
 
+    if (this.renderer.xr.isPresenting) this.renderer.xr.getCamera().getWorldPosition(this.head);
+    else this.camera.getWorldPosition(this.head);
+    this.audio.setListenerFrom(this.head);
+
+    if (this.phase === "encoding" && this.walk.phase === "awaiting-activate" && this.mode === "vr") {
+      if (this.touchCurrentLocus()) void this.activateCurrent();
+    }
+
     const fadeMat = this.fadeMesh.material as THREE.MeshBasicMaterial;
-    if (this.phase === "encoding" && this.showUntil) {
-      const left = this.showUntil - performance.now();
+    if (this.phase === "encoding" && this.walk.phase === "showing") {
+      const left = this.walk.showUntil - performance.now();
       const fadeWindow = Math.min(STUDY.fadeMs, encodingDurationMs() * 0.25);
-      if (left < fadeWindow) fadeMat.opacity = (1 - left / fadeWindow) * 0.55;
+      if (left <= 0) fadeMat.opacity = 0.55;
+      else if (left < fadeWindow) fadeMat.opacity = (1 - left / fadeWindow) * 0.55;
       else fadeMat.opacity = Math.max(0, fadeMat.opacity - dt * 4);
-      if (left <= 0) this.nextLocus();
+      const step = this.walk.tick(performance.now());
+      if (step === "done") this.finish();
+      else if (step === "arm") this.armLocus();
     } else {
-      fadeMat.opacity = Math.max(0, fadeMat.opacity - dt * 4);
+      fadeMat.opacity = Math.max(0, Math.min(fadeMat.opacity, 0.55) - dt * 4);
     }
 
     this.renderer.render(this.scene, this.camera);
+    if (performance.now() - this.lastPerfLog > 2000) {
+      this.lastPerfLog = performance.now();
+      const snap = snapshotPerf(this.renderer, this.scene);
+      this.lastPerf = formatPerf(snap);
+    }
   };
 
   private clearObject() {
@@ -375,8 +524,8 @@ export class StudyScene {
 
   private faceCamera(obj: THREE.Object3D) {
     const cam = this.renderer.xr.isPresenting ? this.renderer.xr.getCamera() : this.camera;
-    cam.getWorldPosition(this.faceTarget);
-    obj.lookAt(this.faceTarget);
+    cam.getWorldPosition(this.tmp);
+    obj.lookAt(this.tmp);
   }
 
   private log(type: string, extra: Record<string, unknown>) {
@@ -399,6 +548,8 @@ export class StudyScene {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("resize", this.resize);
     this.renderer.domElement.removeEventListener("click", this.onCanvasClick);
+    this.walker.dispose();
+    this.audio.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.vrButton.remove();

@@ -46,6 +46,8 @@ flowchart TD
 
 Encoding in VR **does not start** when the Enter VR button is pressed. It waits until `renderer.xr.isPresenting` is true, several XR frames have rendered, and the participant confirms Ready on a wrapping in-headset panel. That avoids the earlier-app bug where trials began before the VR view had actually appeared.
 
+The room is **3 × 3 m**. In VR the participant walks in roomscale (no joystick). Pointing at the current spot and pressing the trigger teleports only as a fallback. Touching the glowing locus with a hand or controller makes the object appear. In 2D the same room is shown; the participant walks with W A S D, looks by dragging the mouse, and clicks each locus. Object order, display duration, lighting, models, and audio are identical in both conditions.
+
 ## Conditions and counterbalancing
 
 Every participant does **both** conditions, in the **same room**, with the **same 12 loci**, and **two non-overlapping lists** of 12 objects. Order and list assignment are deterministic from the participant code (FNV-1a hash mod 4).
@@ -64,7 +66,7 @@ flowchart LR
     B[List B: banana, candle, pen, plate, camera, flower, padlock, hat, backpack, glass, hammer, watch]
   end
   subgraph loci["Loci 1–12, fixed order"]
-    L[Door → coat rack → window → bookshelf → desk → chair → side table → plant stand → mantel → sofa → coffee table → rug]
+    L[Door → coat rack → window → bookshelf → desk → red armchair → aquarium → large plant → fireplace → sofa → coffee table → lamp table]
   end
 ```
 
@@ -167,9 +169,10 @@ NASA-TLX is scored as **raw TLX** (mean of six 0–100 ratings; Performance is P
 ## Quest checklist
 
 1. HTTPS URL in **Quest Browser** (not the Quest Store browser wrapper if it blocks WebXR).
-2. Guardian / play space set. Seated or standing is fine; the walkthrough teleports the room to each locus.
-3. Enter VR → wait until the panel says the headset is presenting → trigger **Ready**.
-4. After 12 objects, the session exits VR for typed recall (Quest keyboard or continue on the laptop with imported JSON).
+2. Guardian / play space set to about 3 × 3 m if you can. Walk to each glowing spot. If a spot is outside the guardian, point at it and press the trigger to teleport.
+3. Enter VR → wait until the panel says the headset is presenting → trigger **Ready**. Encoding does not start on the browser screen.
+4. Touch each numbered locus (hand or controller). The object stays for 10 s, then the next spot lights up.
+5. After 12 objects, the session exits VR for typed recall (Quest keyboard or continue on the laptop with imported JSON).
 
 ## Screenshots
 
@@ -179,15 +182,64 @@ Captured from the laptop browser (`?fast=1` for encoding). Day 0 never mentions 
 | --- | --- |
 | Participant code | ![Home](docs/screenshots/01-home.png) |
 | 2D encoding, waiting for Ready | ![Ready](docs/screenshots/05-encoding-ready.png) |
-| Object at a locus | ![Locus](docs/screenshots/06-encoding-locus.png) |
+| Houseplant on the red armchair | ![Armchair](docs/screenshots/06-encoding-locus-6.png) |
+| Apple on the front door | ![Locus](docs/screenshots/06-encoding-locus.png) |
+| Fireplace and lamp light | ![Fireplace](docs/screenshots/06-encoding-locus-9.png) |
 | Location recall | ![Map](docs/screenshots/08-location-map.png) |
 | NASA-TLX | ![TLX](docs/screenshots/09-nasa-tlx.png) |
 | Day 7 test | ![Day 7](docs/screenshots/13-day7-home.png) |
 | Day 7 metrics | ![Done](docs/screenshots/16-day7-done.png) |
 | VR gate (desktop Chrome has no WebXR) | ![VR](docs/screenshots/19-vr-encoding-gate.png) |
 
+## Room, lighting, audio
+
+The living room is 3 × 3 × 2.5 m. Loci are physically distinct: front door, coat rack, window, bookshelf, desk, red armchair, aquarium, large plant, fireplace, sofa, coffee table, lamp table.
+
+Lighting is **baked**. Architecture uses lightmaps (window wash, lamp pool, fireplace glow). There are no shadow maps. A dim hemisphere light plus small unshadowed point lights on the lamp, window, and fire give specular on objects. The table lamp shade is emissive.
+
+Ambient audio is spatial and the same in 2D and VR: rain outside the window, a ticking wall clock, wood footsteps when the participant moves.
+
+## Performance
+
+Target: stable 72 fps on Quest 3S. Checked in a Chromium desktop session with `renderer.info` after the room loaded (not a headset):
+
+- Draw calls: typically ~70–110 (one study object at a time)
+- Triangles: architecture plus one object, on the order of 50k–150k depending on which CC0 mesh is showing
+- Texture memory: KTX2 ETC1S for Poly Haven maps; estimate ~8–20 MB GPU after transcode, not the raw JPG size
+- Models: Meshopt-compressed Poly Haven glb; Kenney kit meshes are already tiny so they ship uncompressed. Textures 1024 KTX2. No Draco meshes are loaded.
+
+**Only a real Quest 3S can confirm 72 fps, reprojection, and foveation.** Desktop `renderer.info` does not measure headset GPU, TimeWarp, or controller/hand tracking cost. Pixel ratio is capped at 1.5. Dynamic shadows are off.
+
+## CC0 credits
+
+Every third-party asset is CC0 1.0. Names, authors, and source URLs:
+
+| Asset | Author | Source | Used for |
+| --- | --- | --- | --- |
+| Wood Floor | Dimitrios Savva | https://polyhaven.com/a/wood_floor | Floor / wood PBR (KTX2) |
+| Painted Plaster Wall | Amal Kumar | https://polyhaven.com/a/painted_plaster_wall | Walls (KTX2) |
+| Red Brick 03 | Rob Tuytel | https://polyhaven.com/a/red_brick_03 | Fireplace (KTX2) |
+| Arm Chair 01 | Kirill Sannikov | https://polyhaven.com/a/ArmChair_01 | Red armchair |
+| Sofa 01 | Kirill Sannikov | https://polyhaven.com/a/Sofa_01 | Sofa |
+| Coffee Table 01 | Fernando Quinn | https://polyhaven.com/a/CoffeeTable_01 | Coffee table |
+| Wooden Bookshelf Worn | Ulan Cabanilla | https://polyhaven.com/a/wooden_bookshelf_worn | Bookshelf |
+| School Desk 01 | Ethan Place | https://polyhaven.com/a/SchoolDesk_01 | Desk |
+| Side Table 01 | James Ray Cock | https://polyhaven.com/a/side_table_01 | Lamp table |
+| Alarm Clock 01 | Yann Kervran, James Ray Cock | https://polyhaven.com/a/alarm_clock_01 | Clock |
+| Camera 01 | Rajil Jose Macatangay | https://polyhaven.com/a/Camera_01 | Camera |
+| Digital Wrist Watch | Adrian C | https://polyhaven.com/a/digital_wrist_watch | Watch |
+| Cross Pein Hammer | Tics | https://polyhaven.com/a/cross_pein_hammer | Hammer |
+| Fishermans Hat | PierreB3D | https://polyhaven.com/a/fishermans_hat | Hat |
+| Calathea Orbifolia 01 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/calathea_orbifolia_01 | Houseplant |
+| Food Kit (selected) | Kenney | https://kenney.nl/assets/food-kit | Apple, banana, mug, plate, glass, bottle |
+| Furniture Kit (selected) | Kenney | https://kenney.nl/assets/furniture-kit | Books, lamp, plant, coat rack, doorway |
+
+Aquarium, fireplace, large plant, window, door hardware, lit lamp, remaining study objects (key, shoe, umbrella, scissors, headphones, candle, pen, flower, padlock, backpack), baked lightmaps, and procedural audio are original to this study and released with the repo. Same machine-readable list: `public/models/credits.json`.
+
 ## Design notes
 
 VR instruction panels wrap and auto-size (`src/scene/textPanel.ts`). Long strings are split on words, then on characters if a token is wider than the panel, so text is not clipped the way single-line `fillText` plates were in the earlier pointing app.
+
+Study version `1.1.0` is the 3 × 3 m roomscale palace. Pairing is still object *i* at locus *i*.
 
 No real participant data is in this repo. `public/example-session.json` is labeled `EXAMPLE_FAKE`.

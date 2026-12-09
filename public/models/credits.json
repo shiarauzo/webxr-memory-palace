@@ -1,0 +1,121 @@
+[
+  {
+    "name": "Wood Floor",
+    "author": "Dimitrios Savva",
+    "source": "https://polyhaven.com/a/wood_floor",
+    "license": "CC0 1.0",
+    "usedFor": "Floor and wood PBR (KTX2)"
+  },
+  {
+    "name": "Painted Plaster Wall",
+    "author": "Amal Kumar",
+    "source": "https://polyhaven.com/a/painted_plaster_wall",
+    "license": "CC0 1.0",
+    "usedFor": "Wall PBR (KTX2)"
+  },
+  {
+    "name": "Red Brick 03",
+    "author": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/red_brick_03",
+    "license": "CC0 1.0",
+    "usedFor": "Fireplace brick PBR (KTX2)"
+  },
+  {
+    "name": "Arm Chair 01",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/ArmChair_01",
+    "license": "CC0 1.0",
+    "usedFor": "Red armchair locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "Sofa 01",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/Sofa_01",
+    "license": "CC0 1.0",
+    "usedFor": "Sofa locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "Coffee Table 01",
+    "author": "Fernando Quinn",
+    "source": "https://polyhaven.com/a/CoffeeTable_01",
+    "license": "CC0 1.0",
+    "usedFor": "Coffee table locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "Wooden Bookshelf Worn",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "license": "CC0 1.0",
+    "usedFor": "Bookshelf locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "School Desk 01",
+    "author": "Ethan Place",
+    "source": "https://polyhaven.com/a/SchoolDesk_01",
+    "license": "CC0 1.0",
+    "usedFor": "Desk locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "Side Table 01",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/side_table_01",
+    "license": "CC0 1.0",
+    "usedFor": "Lamp table locus (Meshopt + KTX2)"
+  },
+  {
+    "name": "Alarm Clock 01",
+    "author": "Yann Kervran, James Ray Cock",
+    "source": "https://polyhaven.com/a/alarm_clock_01",
+    "license": "CC0 1.0",
+    "usedFor": "Clock study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Camera 01",
+    "author": "Rajil Jose Macatangay",
+    "source": "https://polyhaven.com/a/Camera_01",
+    "license": "CC0 1.0",
+    "usedFor": "Camera study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Digital Wrist Watch",
+    "author": "Adrian C",
+    "source": "https://polyhaven.com/a/digital_wrist_watch",
+    "license": "CC0 1.0",
+    "usedFor": "Watch study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Cross Pein Hammer",
+    "author": "Tics",
+    "source": "https://polyhaven.com/a/cross_pein_hammer",
+    "license": "CC0 1.0",
+    "usedFor": "Hammer study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Fishermans Hat",
+    "author": "PierreB3D",
+    "source": "https://polyhaven.com/a/fishermans_hat",
+    "license": "CC0 1.0",
+    "usedFor": "Hat study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Calathea Orbifolia 01",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "source": "https://polyhaven.com/a/calathea_orbifolia_01",
+    "license": "CC0 1.0",
+    "usedFor": "Houseplant study object (Meshopt + KTX2)"
+  },
+  {
+    "name": "Food Kit (apple, banana, mug, plate, glass, soda bottle)",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/food-kit",
+    "license": "CC0 1.0",
+    "usedFor": "Study objects"
+  },
+  {
+    "name": "Furniture Kit (books, lamp, potted plant, coat rack, doorway)",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/furniture-kit",
+    "license": "CC0 1.0",
+    "usedFor": "Study objects and room props"
+  }
+]

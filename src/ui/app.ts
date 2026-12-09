@@ -310,7 +310,7 @@ function briefScreen() {
   wrap.appendChild(
     title(
       "What you will do",
-      "You will visit 12 spots in the same room, in a fixed order. At each spot an object appears for about 10 seconds. Remember the object and where it was.",
+      "You will visit 12 spots in the same room, in a fixed order. Touch or click each glowing spot to show an object for about 10 seconds. Remember the object and where it was.",
     ),
   );
   const n = document.createElement("p");
@@ -344,8 +344,8 @@ function introScreen() {
     title(
       which,
       data.condition === "vr"
-        ? "Put the headset on. Enter VR, wait until the room is visible, then confirm Ready in the headset. Encoding does not start on the menu screen."
-        : "You will see the living room on this screen. The camera visits each numbered spot. Press Ready when you can see the room.",
+        ? "Put the headset on. Enter VR, wait until the room is visible, then confirm Ready in the headset. Walk to each glowing spot and touch it. Point and press the trigger to teleport if you cannot reach it. Encoding does not start on the menu screen."
+        : "You will see the same living room on this screen. Walk with W A S D and look by dragging the mouse. Click each numbered spot to show the object.",
     ),
   );
   if (data.condition === "vr") {
