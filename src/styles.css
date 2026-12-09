@@ -1,0 +1,412 @@
+:root {
+  --bg: #f3efe7;
+  --surface: #fffdf8;
+  --text: #1c1917;
+  --muted: #6f675e;
+  --accent: #1f4e46;
+  --accent-hover: #163832;
+  --line: #e4ddd2;
+  --danger: #9a3412;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+#app {
+  min-height: 100dvh;
+}
+
+.shell {
+  width: min(42rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2.5rem 0 4rem;
+}
+
+.wide {
+  width: min(56rem, calc(100% - 2rem));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 2.25rem;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
+.brand span {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+h1 {
+  font-size: 1.85rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.75rem;
+  line-height: 1.2;
+}
+
+.lede {
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+  max-width: 38rem;
+}
+
+label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 0.4rem;
+}
+
+input[type="text"],
+textarea {
+  width: 100%;
+  max-width: 24rem;
+  font: inherit;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+textarea {
+  max-width: none;
+  min-height: 12rem;
+  resize: vertical;
+}
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+}
+
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+button,
+.btn {
+  font: inherit;
+  font-weight: 500;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  transition: transform 160ms var(--ease-out), background 160ms var(--ease-out);
+}
+
+button:active,
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #f8f4ee;
+  white-space: nowrap;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-ghost {
+  color: var(--muted);
+}
+
+.btn-outline {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.check {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  margin: 0.9rem 0;
+  max-width: 38rem;
+}
+
+.check input {
+  margin-top: 0.35rem;
+}
+
+.consent {
+  color: var(--muted);
+  max-width: 38rem;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  background: #111;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  pointer-events: none;
+}
+
+.hud p {
+  margin: 0;
+  color: #f8f4ee;
+  background: rgba(28, 25, 23, 0.72);
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  max-width: 28rem;
+}
+
+.hud .btn-primary {
+  pointer-events: auto;
+}
+
+#vr-button {
+  position: absolute !important;
+  top: 1rem !important;
+  right: 1rem !important;
+  left: auto !important;
+  bottom: auto !important;
+}
+
+.stage[data-mode="desktop"] #vr-button {
+  display: none !important;
+}
+
+.scale {
+  margin: 1.4rem 0 1.8rem;
+}
+
+.scale header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.scale .prompt {
+  margin: 0 0 0.55rem;
+  color: var(--muted);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.ssq-item {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ssq-item:last-child {
+  border-bottom: 0;
+}
+
+.ssq-scale {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.ssq-scale label {
+  margin: 0;
+  font-weight: 400;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.ssq-scale input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ssq-scale input:checked + span,
+.ssq-scale label:has(input:checked) {
+  background: var(--accent);
+  color: #f8f4ee;
+  border-color: var(--accent);
+}
+
+.map-wrap {
+  display: grid;
+  gap: 1rem;
+}
+
+.room-map {
+  width: 100%;
+  max-width: 28rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.map-floor {
+  fill: #efe6d6;
+  stroke: #cbbfaa;
+  stroke-width: 0.04;
+}
+
+.map-furniture {
+  fill: #d7c4aa;
+}
+
+.map-spot {
+  fill: #fffdf8;
+  stroke: #1f4e46;
+  stroke-width: 0.04;
+}
+
+.map-spot.is-filled {
+  fill: #1f4e46;
+}
+
+.map-num {
+  font-size: 0.22px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: #1c1917;
+  pointer-events: none;
+}
+
+.map-spot.is-filled + .map-num,
+g:has(.map-spot.is-filled) .map-num {
+  fill: #f8f4ee;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+
+.chip.is-selected {
+  border-color: var(--accent);
+  background: #e7efed;
+}
+
+.chip.is-placed {
+  color: var(--accent);
+}
+
+.map-legend {
+  columns: 2;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.notice {
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  margin: 1rem 0;
+}
+
+.metrics {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+.metrics th,
+.metrics td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+
+.metrics th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .btn {
+    transition: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    color: var(--text);
+  }
+}
